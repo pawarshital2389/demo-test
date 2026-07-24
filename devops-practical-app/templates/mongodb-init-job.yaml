@@ -1,103 +1,131 @@
-apiVersion: batch/v1
-kind: Job
+{{/*apiVersion: batch/v1*/}}
+{{/*kind: Job*/}}
+{{/*metadata:*/}}
+{{/*  name: {{ include "mongodb.fullname" . }}-init*/}}
+{{/*  annotations:*/}}
+{{/*    "helm.sh/hook": post-install,post-upgrade*/}}
+{{/*    "helm.sh/hook-weight": "5"*/}}
+{{/*    "helm.sh/hook-delete-policy": before-hook-creation*/}}
+{{/*spec:*/}}
+{{/*  backoffLimit: 10*/}}
+{{/*  template:*/}}
+{{/*    spec:*/}}
+{{/*      restartPolicy: OnFailure*/}}
 
-metadata:
-  name: {{ include "mongodb.fullname" . }}-init
+{{/*      containers:*/}}
+{{/*        - name: mongodb-init*/}}
+{{/*          image: mongo:8.0*/}}
 
-  annotations:
-    "helm.sh/hook": post-install,post-upgrade
-    "helm.sh/hook-weight": "5"
-    "helm.sh/hook-delete-policy": before-hook-creation
+{{/*          command:*/}}
+{{/*            - bash*/}}
+{{/*            - -c*/}}
+{{/*            - |*/}}
+{{/*              set -e*/}}
 
-spec:
-  template:
+{{/*              MONGO_HOST="mongodb-0.mongodb.{{ .Release.Namespace }}.svc.cluster.local"*/}}
+{{/*              MONGO_PORT="27017"*/}}
 
-    spec:
-      restartPolicy: OnFailure
+{{/*              echo "Waiting for MongoDB: ${MONGO_HOST}"*/}}
 
-      containers:
+{{/*              until mongosh \*/}}
+{{/*                --host ${MONGO_HOST}:${MONGO_PORT} \*/}}
+{{/*                --eval "db.adminCommand({ping:1})" >/dev/null 2>&1*/}}
+{{/*              do*/}}
+{{/*                echo "MongoDB not ready..."*/}}
+{{/*                sleep 5*/}}
+{{/*              done*/}}
 
-        - name: mongodb-init
+{{/*              echo "MongoDB is reachable"*/}}
 
-          image: "{{ .Values.mongodb.image.repository }}:{{ .Values.mongodb.image.tag }}"
+{{/*              echo "Checking ReplicaSet status"*/}}
 
-          command:
-            - bash
-            - -c
+{{/*              RS_STATUS=$(mongosh \*/}}
+{{/*                --host ${MONGO_HOST}:${MONGO_PORT} \*/}}
+{{/*                --quiet \*/}}
+{{/*                --eval "rs.status().ok" 2>/dev/null || true)*/}}
 
-          env:
-            - name: MONGO_USERNAME
-              value: {{ .Values.mongodb.auth.username | quote }}
+{{/*              if [ "$RS_STATUS" != "1" ]; then*/}}
 
-            - name: MONGO_PASSWORD
-              value: {{ .Values.mongodb.auth.password | quote }}
+{{/*                echo "Initializing ReplicaSet"*/}}
 
-            - name: MONGO_REPLICA_SET
-              value: {{ .Values.mongodb.replicaSetName | quote }}
+{{/*                mongosh \*/}}
+{{/*                  --host ${MONGO_HOST}:${MONGO_PORT} \*/}}
+{{/*                  --eval '*/}}
+{{/*                    rs.initiate({*/}}
+{{/*                      _id: "rs0",*/}}
+{{/*                      members: [*/}}
+{{/*                        {*/}}
+{{/*                          _id: 0,*/}}
+{{/*                          host: "mongodb-0.mongodb.'{{ .Release.Namespace }}'.svc.cluster.local:27017"*/}}
+{{/*                        },*/}}
+{{/*                        {*/}}
+{{/*                          _id: 1,*/}}
+{{/*                          host: "mongodb-1.mongodb.'{{ .Release.Namespace }}'.svc.cluster.local:27017"*/}}
+{{/*                        },*/}}
+{{/*                        {*/}}
+{{/*                          _id: 2,*/}}
+{{/*                          host: "mongodb-2.mongodb.'{{ .Release.Namespace }}'.svc.cluster.local:27017"*/}}
+{{/*                        }*/}}
+{{/*                      ]*/}}
+{{/*                    })*/}}
+{{/*                  '*/}}
 
-            - name: MONGO_PORT
-              value: {{ .Values.mongodb.port | quote }}
+{{/*                echo "Waiting for PRIMARY"*/}}
 
-            - name: MONGO_SERVICE
-              value: {{ include "mongodb.fullname" . | quote }}
+{{/*                until mongosh \*/}}
+{{/*                  --host ${MONGO_HOST}:${MONGO_PORT} \*/}}
+{{/*                  --quiet \*/}}
+{{/*                  --eval "db.hello().isWritablePrimary" | grep true*/}}
+{{/*                do*/}}
+{{/*                  echo "Waiting for PRIMARY..."*/}}
+{{/*                  sleep 5*/}}
+{{/*                done*/}}
 
-            - name: MONGO_NAMESPACE
-              value: {{ .Release.Namespace | quote }}
+{{/*              else*/}}
 
-            - name: MONGO_REPLICA_COUNT
-              value: {{ .Values.mongodb.replicaCount | quote }}
+{{/*                echo "ReplicaSet already initialized"*/}}
 
-
-          args:
-            - |
-              set -e
-
-              HOST_SUFFIX="${MONGO_SERVICE}.${MONGO_NAMESPACE}.svc.cluster.local"
-
-              PRIMARY_HOST="${MONGO_SERVICE}-0.${HOST_SUFFIX}"
-
-              echo "Waiting for MongoDB: ${PRIMARY_HOST}"
-
-              until mongosh \
-                --host ${PRIMARY_HOST}:${MONGO_PORT} \
-                -u ${MONGO_USERNAME} \
-                -p ${MONGO_PASSWORD} \
-                --authenticationDatabase admin \
-                --eval "db.adminCommand('ping')" >/dev/null 2>&1
-
-              do
-                echo "MongoDB not ready..."
-                sleep 5
-              done
-
-
-              echo "MongoDB is ready"
-
-
-              MEMBERS=""
-
-              for i in $(seq 0 $((${MONGO_REPLICA_COUNT}-1)))
-              do
-
-                if [ -n "$MEMBERS" ]; then
-                  MEMBERS="${MEMBERS},"
-                fi
-
-                MEMBERS="${MEMBERS}{_id:${i},host:'${MONGO_SERVICE}-${i}.${HOST_SUFFIX}:${MONGO_PORT}'}"
-
-              done
+{{/*              fi*/}}
 
 
-              echo "Initializing replica set"
+{{/*              echo "Creating users"*/}}
 
-              mongosh \
-                --host ${PRIMARY_HOST}:${MONGO_PORT} \
-                -u ${MONGO_USERNAME} \
-                -p ${MONGO_PASSWORD} \
-                --authenticationDatabase admin \
-                --eval "
-                  rs.initiate({
-                    _id:'${MONGO_REPLICA_SET}',
-                    members:[${MEMBERS}]
-                  })
-                "
+{{/*              mongosh \*/}}
+{{/*                --host ${MONGO_HOST}:${MONGO_PORT} \*/}}
+{{/*                admin \*/}}
+{{/*                --eval '*/}}
+
+{{/*                db.createUser({*/}}
+{{/*                  user: "admin",*/}}
+{{/*                  pwd: "changeMe123",*/}}
+{{/*                  roles: [*/}}
+{{/*                    {*/}}
+{{/*                      role: "root",*/}}
+{{/*                      db: "admin"*/}}
+{{/*                    }*/}}
+{{/*                  ]*/}}
+{{/*                })*/}}
+
+{{/*              ' || echo "Admin user already exists"*/}}
+
+
+{{/*              mongosh \*/}}
+{{/*                --host ${MONGO_HOST}:${MONGO_PORT} \*/}}
+{{/*                admin \*/}}
+{{/*                --eval '*/}}
+
+{{/*                db.createUser({*/}}
+{{/*                  user: "devops",*/}}
+{{/*                  pwd: "devops123",*/}}
+{{/*                  roles: [*/}}
+{{/*                    {*/}}
+{{/*                      role: "readWrite",*/}}
+{{/*                      db: "devops"*/}}
+{{/*                    }*/}}
+{{/*                  ]*/}}
+{{/*                })*/}}
+
+{{/*              ' || echo "Application user already exists"*/}}
+
+
+{{/*              echo "MongoDB initialization completed"*/}}

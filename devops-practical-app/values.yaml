@@ -1,6 +1,6 @@
 podSecurityContext:
   allowPrivilegeEscalation: false
-  readOnlyRootFilesystem: true
+#  readOnlyRootFilesystem: true
   capabilities:
     drop:
       - ALL
@@ -68,8 +68,8 @@ mongodb:
     podAntiAffinity:
       topologyKey: kubernetes.io/hostname
 
-  replicaCount: 3
-  replicaSetName: rs0
+  replicaCount: 1
+#  replicaSetName: rs0
   port: 27017
   database: devops
 
@@ -93,4 +93,5 @@ mongodb:
       initialDelaySeconds: 30
       periodSeconds: 20
 
-mongodbUrl: mongodb://admin:changeMe123@mongodb-0.mongodb.devops-app.svc.cluster.local:27017,mongodb-1.mongodb.devops-app.svc.cluster.local:27017,mongodb-2.mongodb.devops-app.svc.cluster.local:27017/devops?replicaSet=rs0&authSource=admin
+#mongodbUrl: mongodb://admin:changeMe123@mongodb-0.mongodb.devops-app.svc.cluster.local:27017,mongodb-1.mongodb.devops-app.svc.cluster.local:27017,mongodb-2.mongodb.devops-app.svc.cluster.local:27017/devops?replicaSet=rs0&authSource=admin
+mongodbUrl: mongodb://admin:changeMe123@mongodb.devops-app.svc.cluster.local:27017/devops?authSource=admin
