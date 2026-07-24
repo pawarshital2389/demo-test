@@ -1,0 +1,18 @@
+---
+# NTP servers used for synchronization
+
+ntp_servers:
+  - time.google.com
+  - pool.ntp.org
+
+
+# Package names
+
+ntp_package_redhat: chrony
+ntp_package_debian: chrony
+
+
+# Service names
+
+ntp_service_redhat: chronyd
+ntp_service_debian: chrony

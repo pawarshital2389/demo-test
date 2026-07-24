@@ -1,0 +1,28 @@
+version: "3.9"
+
+services:
+  app:
+    image: devops-practical-app:1.1
+    container_name: devops-practical-app
+    ports:
+      - "3000:3000"
+    environment:
+      MONGO_URI: mongodb://mongo:27017/devops
+      NODE_ENV: production
+    depends_on:
+      - mongo
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:7
+    container_name: mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: devops
+    volumes:
+      - mongo_data:/data/db
+
+volumes:
+  mongo_data:

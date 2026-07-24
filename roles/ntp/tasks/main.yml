@@ -1,0 +1,52 @@
+---
+- name: Install NTP package on RedHat based systems
+  ansible.builtin.package:
+    name: "{{ ntp_package_redhat }}"
+    state: present
+  when: ansible_os_family == "RedHat"
+
+
+- name: Install NTP package on Debian based systems
+  ansible.builtin.package:
+    name: "{{ ntp_package_debian }}"
+    state: present
+  when: ansible_os_family == "Debian"
+
+
+- name: Configure chrony
+  ansible.builtin.template:
+    src: chrony.conf.j2
+    dest: /etc/chrony.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Restart NTP service
+
+
+- name: Enable and start NTP service on RedHat
+  ansible.builtin.systemd:
+    name: "{{ ntp_service_redhat }}"
+    enabled: true
+    state: started
+  when: ansible_os_family == "RedHat"
+
+
+- name: Enable and start NTP service on Debian
+  ansible.builtin.systemd:
+    name: "{{ ntp_service_debian }}"
+    enabled: true
+    state: started
+  when: ansible_os_family == "Debian"
+
+
+- name: Verify time synchronization
+  ansible.builtin.command:
+    cmd: timedatectl status
+  register: ntp_status
+  changed_when: false
+
+
+- name: Display synchronization status
+  ansible.builtin.debug:
+    var: ntp_status.stdout_lines

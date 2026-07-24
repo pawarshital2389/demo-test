@@ -1,0 +1,9 @@
+---
+- name: Configure NTP on Kubernetes worker nodes
+
+  hosts: workers
+
+  become: true
+
+  roles:
+    - ntp

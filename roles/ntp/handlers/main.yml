@@ -1,0 +1,5 @@
+---
+- name: Restart NTP service
+  ansible.builtin.systemd:
+    name: "{{ ntp_service_redhat if ansible_os_family == 'RedHat' else ntp_service_debian }}"
+    state: restarted

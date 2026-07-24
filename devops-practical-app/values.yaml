@@ -1,0 +1,96 @@
+podSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+networkPolicy:
+  enabled: true
+
+app:
+  name: devops-practical-app
+  replicaCount: 2
+
+  image:
+    repository: devops-practical-app
+    tag: 1.1
+    pullPolicy: IfNotPresent
+
+  service:
+    type: ClusterIP
+    port: 3000
+
+  containerPort: 3000
+
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+
+    limits:
+      cpu: 1000m
+      memory: 512Mi
+
+  autoscaling:
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 70
+    targetMemoryUtilizationPercentage: 80
+
+  probes:
+    readiness:
+      enabled: true
+      initialDelaySeconds: 10
+      periodSeconds: 10
+    liveness:
+        enabled: true
+        initialDelaySeconds: 30
+        periodSeconds: 20
+
+  affinity:
+    enabled: true
+    podAntiAffinity:
+      topologyKey: kubernetes.io/hostname
+
+mongodb:
+  name: mongodb
+
+  image:
+    repository: mongo
+    tag: "8.0"
+    pullPolicy: IfNotPresent
+
+  affinity:
+    enabled: true
+
+    podAntiAffinity:
+      topologyKey: kubernetes.io/hostname
+
+  replicaCount: 3
+  replicaSetName: rs0
+  port: 27017
+  database: devops
+
+  auth:
+    username: admin
+    password: changeMe123
+
+  persistence:
+    enabled: true
+    storageClass: local-path
+    size: 5Gi
+
+  probes:
+    readiness:
+      enabled: true
+      initialDelaySeconds: 10
+      periodSeconds: 10
+
+    liveness:
+      enabled: true
+      initialDelaySeconds: 30
+      periodSeconds: 20
+
+mongodbUrl: mongodb://admin:changeMe123@mongodb-0.mongodb.devops-app.svc.cluster.local:27017,mongodb-1.mongodb.devops-app.svc.cluster.local:27017,mongodb-2.mongodb.devops-app.svc.cluster.local:27017/devops?replicaSet=rs0&authSource=admin

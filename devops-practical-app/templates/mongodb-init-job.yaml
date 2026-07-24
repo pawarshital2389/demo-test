@@ -1,0 +1,103 @@
+apiVersion: batch/v1
+kind: Job
+
+metadata:
+  name: {{ include "mongodb.fullname" . }}-init
+
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-weight": "5"
+    "helm.sh/hook-delete-policy": before-hook-creation
+
+spec:
+  template:
+
+    spec:
+      restartPolicy: OnFailure
+
+      containers:
+
+        - name: mongodb-init
+
+          image: "{{ .Values.mongodb.image.repository }}:{{ .Values.mongodb.image.tag }}"
+
+          command:
+            - bash
+            - -c
+
+          env:
+            - name: MONGO_USERNAME
+              value: {{ .Values.mongodb.auth.username | quote }}
+
+            - name: MONGO_PASSWORD
+              value: {{ .Values.mongodb.auth.password | quote }}
+
+            - name: MONGO_REPLICA_SET
+              value: {{ .Values.mongodb.replicaSetName | quote }}
+
+            - name: MONGO_PORT
+              value: {{ .Values.mongodb.port | quote }}
+
+            - name: MONGO_SERVICE
+              value: {{ include "mongodb.fullname" . | quote }}
+
+            - name: MONGO_NAMESPACE
+              value: {{ .Release.Namespace | quote }}
+
+            - name: MONGO_REPLICA_COUNT
+              value: {{ .Values.mongodb.replicaCount | quote }}
+
+
+          args:
+            - |
+              set -e
+
+              HOST_SUFFIX="${MONGO_SERVICE}.${MONGO_NAMESPACE}.svc.cluster.local"
+
+              PRIMARY_HOST="${MONGO_SERVICE}-0.${HOST_SUFFIX}"
+
+              echo "Waiting for MongoDB: ${PRIMARY_HOST}"
+
+              until mongosh \
+                --host ${PRIMARY_HOST}:${MONGO_PORT} \
+                -u ${MONGO_USERNAME} \
+                -p ${MONGO_PASSWORD} \
+                --authenticationDatabase admin \
+                --eval "db.adminCommand('ping')" >/dev/null 2>&1
+
+              do
+                echo "MongoDB not ready..."
+                sleep 5
+              done
+
+
+              echo "MongoDB is ready"
+
+
+              MEMBERS=""
+
+              for i in $(seq 0 $((${MONGO_REPLICA_COUNT}-1)))
+              do
+
+                if [ -n "$MEMBERS" ]; then
+                  MEMBERS="${MEMBERS},"
+                fi
+
+                MEMBERS="${MEMBERS}{_id:${i},host:'${MONGO_SERVICE}-${i}.${HOST_SUFFIX}:${MONGO_PORT}'}"
+
+              done
+
+
+              echo "Initializing replica set"
+
+              mongosh \
+                --host ${PRIMARY_HOST}:${MONGO_PORT} \
+                -u ${MONGO_USERNAME} \
+                -p ${MONGO_PASSWORD} \
+                --authenticationDatabase admin \
+                --eval "
+                  rs.initiate({
+                    _id:'${MONGO_REPLICA_SET}',
+                    members:[${MEMBERS}]
+                  })
+                "
